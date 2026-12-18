@@ -1,10 +1,10 @@
-import { loadData, validateData } from './data.js?v=20261218-1';
-import { buildGraph, getNode, resolveAnswer, GraphError } from './engine.js?v=20261218-1';
-import { createSession, recordAnswer, goBack, restartSession } from './session.js?v=20261218-1';
-import { saveDraft, loadDraft, clearDraft, graphRevision } from './storage.js?v=20261218-1';
-import { buildSalesforceSummary } from './summary.js?v=20261218-1';
-import { toViewModel } from './presenter.js?v=20261218-1';
-import { render, renderDraftPrompt, renderFatalDataError, renderGraphError } from './ui.js?v=20261218-1';
+import { loadData, validateData } from './data.js?v=20261218-2';
+import { buildGraph, getNode, resolveAnswer, GraphError } from './engine.js?v=20261218-2';
+import { createSession, recordAnswer, goBack, restartSession } from './session.js?v=20261218-2';
+import { saveDraft, loadDraft, clearDraft, graphRevision } from './storage.js?v=20261218-2';
+import { buildSalesforceSummary } from './summary.js?v=20261218-2';
+import { toViewModel } from './presenter.js?v=20261218-2';
+import { render, renderDraftPrompt, renderFatalDataError, renderGraphError } from './ui.js?v=20261218-2';
 
 const root = document.querySelector('#app');
 let data;
@@ -23,13 +23,9 @@ function copyText(text, statusElement) {
     .catch(() => { if (statusElement) statusElement.textContent = failMessage; });
 }
 
-function conclusionById(id) {
-  return data?.conclusions?.find(item => item.id === id) ?? { title: 'Transmission Service Technique' };
-}
-
 function showGraphError(error) {
   console.error(error);
-  const partial = buildSalesforceSummary(session ?? { context: {}, checks: [] }, conclusionById('TRANSFER_TECH'));
+  const partial = buildSalesforceSummary(session ?? { context: {}, checks: [] });
   renderGraphError(root, partial, { onCopySummary: copyText, onRestart: restart });
 }
 
