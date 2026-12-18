@@ -64,8 +64,8 @@
         {
           "id": "special-contract",
           "label": "Contrat spécifique (Tempo, Zen Flex, Super Heures Creuses, Vert Électrique Auto, etc.)",
-          "next": "END-TRANSFER",
-          "check": "Vestel BASIC heures creuses — type de contrat : Contrat spécifique (Tempo, Zen Flex, Super Heures Creuses, Vert Électrique Auto, etc.), transmission Service Technique",
+          "next": "VESTEL-BASIC-OFFPEAK-SPECIAL-CONTRACT-INFO",
+          "check": "Vestel BASIC heures creuses — type de contrat : Contrat spécifique (Tempo, Zen Flex, Super Heures Creuses, Vert Électrique Auto, etc.), information client sans ouverture de case pour le Service Technique",
           "set": {
             "installation.contractType": "Contrat spécifique (Tempo, Zen Flex, Super Heures Creuses, Vert Électrique Auto, etc.)"
           }
@@ -78,6 +78,22 @@
           "set": {
             "installation.contractType": "Tarif Base (sans heures creuses)"
           }
+        }
+      ]
+    },
+    {
+      "id": "VESTEL-BASIC-OFFPEAK-SPECIAL-CONTRACT-INFO",
+      "type": "action",
+      "title": "Informer le client sur son contrat spécifique",
+      "body": "Le pilotage automatique de la charge via la TIC peut ne pas suivre les plages spécifiques de ce type de contrat. Pour lancer la charge, il peut être nécessaire de présenter le badge RFID utilisateur sur le lecteur de la borne aux plages souhaitées (ne pas utiliser la carte Master).\n\nExpliquez cette limitation au client. Pour ce seul motif, aucune ouverture de case auprès du Service Technique n’est nécessaire.",
+      "source": "Forms actuel et validation métier",
+      "validation": "valide",
+      "answers": [
+        {
+          "id": "informed",
+          "label": "Le client est informé",
+          "next": "END-INFO",
+          "check": "Vestel BASIC heures creuses — client informé des limites du pilotage avec son contrat spécifique et de la possibilité de démarrer la charge avec le badge RFID utilisateur ; aucune ouverture de case Service Technique"
         }
       ]
     }

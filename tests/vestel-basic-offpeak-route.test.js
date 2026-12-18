@@ -51,7 +51,7 @@ test('active vehicle schedule is disabled temporarily and retested in offpeak ho
   assert.equal(retry.answers.find(answer => answer.id === 'not-charging').next, 'VESTEL-BASIC-OFFPEAK-CONTRACT-CHANGE');
 });
 
-test('contract type is selected, recorded in the Salesforce summary, and flagged before technical transfer', async () => {
+test('contract type is selected, recorded in the Salesforce summary, and routed according to the selected contract', async () => {
   const data = await localData();
   const contract = data.nodes.find(node => node.id === 'VESTEL-BASIC-OFFPEAK-CONTRACT-CHANGE');
   assert.ok(contract);
@@ -62,10 +62,34 @@ test('contract type is selected, recorded in the Salesforce summary, and flagged
   assert.equal(contract.title, 'Quel type de contrat d’électricité le client a-t-il souscrit ?');
   assert.deepEqual(contract.answers.map(answer => answer.id), ['classic-offpeak', 'special-contract', 'base']);
   for (const answer of contract.answers) {
-    assert.equal(answer.next, 'FINAL-NOTE-END-TRANSFER');
+    assert.equal(answer.next, answer.id === 'special-contract' ? 'VESTEL-BASIC-OFFPEAK-SPECIAL-CONTRACT-INFO' : 'FINAL-NOTE-END-TRANSFER');
     const session = recordAnswer(createSession(contract.id), contract, answer);
     assert.equal(session.context['installation.contractType'], answer.label);
     assert.ok(buildSalesforceSummary(session).includes('type de contrat : ' + answer.label));
   }
   assert.deepEqual(validateData(data), []);
+});
+
+test('specific contracts require customer information and never open a technical case', async () => {
+  const data = await localData();
+  const contract = data.nodes.find(node => node.id === 'VESTEL-BASIC-OFFPEAK-CONTRACT-CHANGE');
+  const special = contract.answers.find(answer => answer.id === 'special-contract');
+  let session = recordAnswer(createSession(contract.id), contract, special);
+  const info = data.nodes.find(node => node.id === session.currentNodeId);
+  assert.equal(info.type, 'action');
+  assert.match(info.body, /badge RFID utilisateur/i);
+  assert.match(info.body, /aucune ouverture de case/i);
+  assert.equal(info.answers.length, 1);
+  session = recordAnswer(session, info, info.answers[0]);
+  const finalNote = data.nodes.find(node => node.id === session.currentNodeId);
+  assert.equal(finalNote.id, 'FINAL-NOTE-END-INFO');
+  session = recordAnswer(session, finalNote, finalNote.answers[0]);
+  assert.equal(session.currentNodeId, 'END-INFO');
+  const end = data.nodes.find(node => node.id === session.currentNodeId);
+  const conclusion = data.conclusions.find(item => item.id === end.conclusionId);
+  assert.equal(conclusion.status, 'information');
+  const summary = buildSalesforceSummary(session, conclusion);
+  assert.match(summary, /aucune ouverture de case/i);
+  assert.match(summary, /Conclusion : Information fournie/);
+  assert.doesNotMatch(summary, /transmission Service Technique/i);
 });
