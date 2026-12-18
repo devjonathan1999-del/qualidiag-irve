@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { loadData } from '../app/data.js';
+import { loadData, validateData } from '../app/data.js';
+import { createSession, recordAnswer } from '../app/session.js';
+import { buildSalesforceSummary } from '../app/summary.js';
 
 async function localData() {
   const oldFetch = globalThis.fetch;
@@ -25,7 +27,7 @@ test('Vestel BASIC offpeak uses validated route', async () => {
   assert.equal(answer.next, 'VESTEL-BASIC-OFFPEAK-VE-SCHEDULE');
 });
 
-test('Vestel BASIC offpeak checks vehicle schedule before contract change', async () => {
+test('Vestel BASIC offpeak checks vehicle schedule before contract type', async () => {
   const data = await localData();
   const schedule = data.nodes.find(node => node.id === 'VESTEL-BASIC-OFFPEAK-VE-SCHEDULE');
   assert.ok(schedule);
@@ -49,7 +51,7 @@ test('active vehicle schedule is disabled temporarily and retested in offpeak ho
   assert.equal(retry.answers.find(answer => answer.id === 'not-charging').next, 'VESTEL-BASIC-OFFPEAK-CONTRACT-CHANGE');
 });
 
-test('specific contracts are flagged as possible launch issues before technical transfer', async () => {
+test('contract type is selected, recorded in the Salesforce summary, and flagged before technical transfer', async () => {
   const data = await localData();
   const contract = data.nodes.find(node => node.id === 'VESTEL-BASIC-OFFPEAK-CONTRACT-CHANGE');
   assert.ok(contract);
@@ -57,6 +59,13 @@ test('specific contracts are flagged as possible launch issues before technical 
   assert.match(contract.body, /Super Heures Creuses/i);
   assert.match(contract.body, /Zen Flex/i);
   assert.match(contract.body, /lancement de la charge/i);
-  assert.equal(contract.answers.find(answer => answer.id === 'yes').next, 'FINAL-NOTE-END-TRANSFER');
-  assert.equal(contract.answers.find(answer => answer.id === 'no').next, 'FINAL-NOTE-END-TRANSFER');
+  assert.equal(contract.title, 'Quel type de contrat d’électricité le client a-t-il souscrit ?');
+  assert.deepEqual(contract.answers.map(answer => answer.id), ['classic-offpeak', 'special-contract', 'base']);
+  for (const answer of contract.answers) {
+    assert.equal(answer.next, 'FINAL-NOTE-END-TRANSFER');
+    const session = recordAnswer(createSession(contract.id), contract, answer);
+    assert.equal(session.context['installation.contractType'], answer.label);
+    assert.ok(buildSalesforceSummary(session).includes('type de contrat : ' + answer.label));
+  }
+  assert.deepEqual(validateData(data), []);
 });

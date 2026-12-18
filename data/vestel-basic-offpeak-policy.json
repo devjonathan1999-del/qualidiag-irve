@@ -47,13 +47,38 @@
     {
       "id": "VESTEL-BASIC-OFFPEAK-CONTRACT-CHANGE",
       "type": "question",
-      "title": "Le client a-t-il récemment changé de contrat ou de puissance ?",
-      "body": "Rappel : les contrats spécifiques type TEMPO, Super Heures Creuses, Zen Flex, etc. peuvent poser des problèmes de lancement de la charge avec ce fonctionnement de la borne.",
+      "title": "Quel type de contrat d’électricité le client a-t-il souscrit ?",
+      "body": "Vérifiez le type d’offre souscrite, si nécessaire sur la facture du client.\n\nRappel : les contrats spécifiques type TEMPO, Super Heures Creuses, Zen Flex, etc. peuvent poser des problèmes de lancement de la charge avec ce fonctionnement de la borne.",
       "source": "Validation métier",
       "validation": "valide",
       "answers": [
-        {"id":"yes","label":"Oui","next":"END-TRANSFER","check":"Vestel BASIC heures creuses — changement récent de contrat ou de puissance signalé, transmission Service Technique"},
-        {"id":"no","label":"Non","next":"END-TRANSFER","check":"Vestel BASIC heures creuses — aucun changement récent de contrat ou de puissance, transmission Service Technique"}
+        {
+          "id": "classic-offpeak",
+          "label": "Heures Pleines / Heures Creuses classiques",
+          "next": "END-TRANSFER",
+          "check": "Vestel BASIC heures creuses — type de contrat : Heures Pleines / Heures Creuses classiques, transmission Service Technique",
+          "set": {
+            "installation.contractType": "Heures Pleines / Heures Creuses classiques"
+          }
+        },
+        {
+          "id": "special-contract",
+          "label": "Contrat spécifique (Tempo, Zen Flex, Super Heures Creuses, Vert Électrique Auto, etc.)",
+          "next": "END-TRANSFER",
+          "check": "Vestel BASIC heures creuses — type de contrat : Contrat spécifique (Tempo, Zen Flex, Super Heures Creuses, Vert Électrique Auto, etc.), transmission Service Technique",
+          "set": {
+            "installation.contractType": "Contrat spécifique (Tempo, Zen Flex, Super Heures Creuses, Vert Électrique Auto, etc.)"
+          }
+        },
+        {
+          "id": "base",
+          "label": "Tarif Base (sans heures creuses)",
+          "next": "END-TRANSFER",
+          "check": "Vestel BASIC heures creuses — type de contrat : Tarif Base (sans heures creuses), transmission Service Technique",
+          "set": {
+            "installation.contractType": "Tarif Base (sans heures creuses)"
+          }
+        }
       ]
     }
   ]
