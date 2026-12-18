@@ -4,7 +4,7 @@
       "answerOverrides": [
         {
           "id": "ma-charge-ne-se-lance-pas-pendant-mes-heur",
-          "next": "VESTEL-BASIC-OFFPEAK-VE-SCHEDULE"
+          "next": "VESTEL-BASIC-OFFPEAK-CONTRACT-CHANGE"
         }
       ]
     }
@@ -18,8 +18,18 @@
       "source": "Validation métier",
       "validation": "valide",
       "answers": [
-        {"id":"active","label":"Oui, une programmation est active","next":"VESTEL-BASIC-OFFPEAK-DISABLE-SCHEDULE","check":"Vestel BASIC heures creuses — programmation active côté véhicule"},
-        {"id":"none","label":"Non, aucune programmation côté véhicule","next":"VESTEL-BASIC-OFFPEAK-CONTRACT-CHANGE","check":"Vestel BASIC heures creuses — aucune programmation côté véhicule"}
+        {
+          "id": "active",
+          "label": "Oui, une programmation est active",
+          "next": "VESTEL-BASIC-OFFPEAK-DISABLE-SCHEDULE",
+          "check": "Vestel BASIC heures creuses — programmation active côté véhicule"
+        },
+        {
+          "id": "none",
+          "label": "Non, aucune programmation côté véhicule",
+          "next": "END-TRANSFER",
+          "check": "Vestel BASIC heures creuses — aucune programmation côté véhicule"
+        }
       ]
     },
     {
@@ -30,7 +40,12 @@
       "source": "Validation métier",
       "validation": "valide",
       "answers": [
-        {"id":"continue","label":"La programmation est désactivée, refaire l’essai","next":"VESTEL-BASIC-OFFPEAK-RETRY","check":"Vestel BASIC heures creuses — programmation véhicule désactivée temporairement"}
+        {
+          "id": "continue",
+          "label": "La programmation est désactivée, refaire l’essai",
+          "next": "VESTEL-BASIC-OFFPEAK-RETRY",
+          "check": "Vestel BASIC heures creuses — programmation véhicule désactivée temporairement"
+        }
       ]
     },
     {
@@ -40,8 +55,18 @@
       "source": "Validation métier",
       "validation": "valide",
       "answers": [
-        {"id":"charging","label":"Oui, la charge démarre","next":"END-RESOLVED","check":"Vestel BASIC heures creuses — charge démarrée après désactivation de la programmation véhicule"},
-        {"id":"not-charging","label":"Non, la charge ne démarre toujours pas","next":"VESTEL-BASIC-OFFPEAK-CONTRACT-CHANGE","check":"Vestel BASIC heures creuses — défaut persistant après désactivation de la programmation véhicule"}
+        {
+          "id": "charging",
+          "label": "Oui, la charge démarre",
+          "next": "END-RESOLVED",
+          "check": "Vestel BASIC heures creuses — charge démarrée après désactivation de la programmation véhicule"
+        },
+        {
+          "id": "not-charging",
+          "label": "Non, la charge ne démarre toujours pas",
+          "next": "END-TRANSFER",
+          "check": "Vestel BASIC heures creuses — défaut persistant après désactivation de la programmation véhicule"
+        }
       ]
     },
     {
@@ -55,8 +80,8 @@
         {
           "id": "classic-offpeak",
           "label": "Heures Pleines / Heures Creuses classiques",
-          "next": "END-TRANSFER",
-          "check": "Vestel BASIC heures creuses — type de contrat : Heures Pleines / Heures Creuses classiques, transmission Service Technique",
+          "next": "VESTEL-BASIC-OFFPEAK-VE-SCHEDULE",
+          "check": "Vestel BASIC heures creuses — type de contrat : Heures Pleines / Heures Creuses classiques",
           "set": {
             "installation.contractType": "Heures Pleines / Heures Creuses classiques"
           }
@@ -73,8 +98,8 @@
         {
           "id": "base",
           "label": "Tarif Base (sans heures creuses)",
-          "next": "END-TRANSFER",
-          "check": "Vestel BASIC heures creuses — type de contrat : Tarif Base (sans heures creuses), transmission Service Technique",
+          "next": "VESTEL-BASIC-OFFPEAK-BASE-CONTRACT-INFO",
+          "check": "Vestel BASIC heures creuses — type de contrat : Tarif Base (sans heures creuses), programmation horaire côté véhicule, information client sans ouverture de case pour le Service Technique",
           "set": {
             "installation.contractType": "Tarif Base (sans heures creuses)"
           }
@@ -94,6 +119,22 @@
           "label": "Le client est informé",
           "next": "END-INFO",
           "check": "Vestel BASIC heures creuses — client informé des limites du pilotage avec son contrat spécifique et de la possibilité de démarrer la charge avec le badge RFID utilisateur ; aucune ouverture de case Service Technique"
+        }
+      ]
+    },
+    {
+      "id": "VESTEL-BASIC-OFFPEAK-BASE-CONTRACT-INFO",
+      "type": "action",
+      "title": "Informer le client sur son contrat en tarif Base",
+      "body": "Le contrat en tarif Base ne comporte pas de plages d’heures creuses. La borne ne reçoit donc pas de signal de passage en heures creuses permettant de déclencher automatiquement la charge via la TIC.\n\nPour déclencher une charge à un horaire choisi, le client doit utiliser la programmation horaire de son véhicule, si celui-ci dispose de cette fonctionnalité.\n\nExpliquez ce fonctionnement au client. Pour ce seul motif, aucune ouverture de case auprès du Service Technique n’est nécessaire.",
+      "source": "Validation métier",
+      "validation": "valide",
+      "answers": [
+        {
+          "id": "informed",
+          "label": "Le client est informé",
+          "next": "END-INFO",
+          "check": "Vestel BASIC heures creuses — client informé que le tarif Base ne comporte pas d’heures creuses et que la programmation de la charge doit être réalisée côté véhicule, si disponible ; aucune ouverture de case Service Technique"
         }
       ]
     }
