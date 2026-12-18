@@ -36,7 +36,8 @@ test('Vestel Smartcharge Charge faible commence par le contrôle du câble T2 32
   const cable = data.nodes.find(node => node.id === 'VESTEL-SMARTCHARGE-LOW-CABLE');
   assert.ok(cable);
   assert.match(cable.title, /câble T2.*32 A/i);
-  assert.equal(cable.answers.find(answer => answer.id === 'no').next, 'FINAL-NOTE-END-RESOLVED');
+  assert.equal(cable.answers.find(answer => answer.id === 'no').next, 'VESTEL-SMARTCHARGE-LOW-CABLE-INFO');
+  assert.equal(cable.answers.find(answer => answer.id === 'unknown').next, 'FINAL-NOTE-END-WAITING');
   assert.equal(cable.answers.find(answer => answer.id === 'yes').next, 'VESTEL-SMARTCHARGE-LOW-VEHICLE');
 });
 
@@ -59,16 +60,18 @@ test('Smartcharge vérifie ensuite la limitation véhicule puis le caractère fi
 
   assert.ok(vehicle);
   assert.match(vehicle.body, /limitation.*véhicule/i);
-  assert.equal(vehicle.answers.find(answer => answer.id === 'limited').next, 'FINAL-NOTE-END-RESOLVED');
+  assert.equal(vehicle.answers.find(answer => answer.id === 'limited').next, 'VESTEL-SMARTCHARGE-LOW-VEHICLE-RETRY');
+  assert.equal(vehicle.answers.find(answer => answer.id === 'unknown').next, 'FINAL-NOTE-END-WAITING');
   assert.equal(vehicle.answers.find(answer => answer.id === 'not-limited').next, 'VESTEL-SMARTCHARGE-LOW-BEHAVIOR');
 
   assert.ok(behavior);
   assert.match(behavior.title, /fixe ou variable/i);
-  assert.equal(behavior.answers.find(answer => answer.id === 'fixed').next, 'FINAL-NOTE-END-TRANSFER');
+  assert.equal(behavior.answers.find(answer => answer.id === 'fixed').next, 'VESTEL-SMARTCHARGE-LOW-REDUCE-LOAD');
   assert.equal(behavior.answers.find(answer => answer.id === 'variable').next, 'VESTEL-SMARTCHARGE-LOW-REDUCE-LOAD');
+  assert.equal(behavior.answers.find(answer => answer.id === 'unknown').next, 'VESTEL-SMARTCHARGE-LOW-REDUCE-LOAD');
 });
 
-test('Smartcharge variable demande de réduire la consommation puis résout ou transfère selon le résultat', async () => {
+test('Smartcharge demande de réduire la consommation puis informe, attend ou transfère selon le résultat', async () => {
   const data = await loadLocalData();
   const reduce = data.nodes.find(node => node.id === 'VESTEL-SMARTCHARGE-LOW-REDUCE-LOAD');
   const result = data.nodes.find(node => node.id === 'VESTEL-SMARTCHARGE-LOW-RESULT');
@@ -76,9 +79,10 @@ test('Smartcharge variable demande de réduire la consommation puis résout ou t
   assert.ok(reduce);
   assert.match(reduce.body, /réduire temporairement les gros consommateurs/i);
   assert.equal(reduce.answers.find(answer => answer.id === 'continue').next, 'VESTEL-SMARTCHARGE-LOW-RESULT');
+  assert.equal(reduce.answers.find(answer => answer.id === 'not-tested').next, 'FINAL-NOTE-END-WAITING');
 
   assert.ok(result);
-  assert.equal(result.answers.find(answer => answer.id === 'power-rises').next, 'FINAL-NOTE-END-RESOLVED');
+  assert.equal(result.answers.find(answer => answer.id === 'power-rises').next, 'FINAL-NOTE-END-INFO');
   assert.match(result.answers.find(answer => answer.id === 'power-rises').check, /gestion dynamique/i);
   assert.equal(result.answers.find(answer => answer.id === 'still-low').next, 'FINAL-NOTE-END-TRANSFER');
 });
