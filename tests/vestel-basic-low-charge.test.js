@@ -53,7 +53,7 @@ test('après confirmation du câble 32 A, QualiDiag vérifie une limitation côt
   assert.equal(vehicle.answers.find(answer => answer.id === 'not-limited').next, 'VESTEL-BASIC-LOW-BEHAVIOR');
 });
 
-test('la puissance fixe mène au Service Technique et la puissance variable poursuit le diagnostic', async () => {
+test('le caractère fixe, variable ou inconnu est mémorisé et mène au même essai', async () => {
   const data = await loadLocalData();
   const behavior = data.nodes.find(node => node.id === 'VESTEL-BASIC-LOW-BEHAVIOR');
 
@@ -65,11 +65,15 @@ test('la puissance fixe mène au Service Technique et la puissance variable pour
     assert.equal(node.input, undefined, node.id);
     assert.doesNotMatch(JSON.stringify(node), /\bkW\b/i, node.id);
   }
-  assert.equal(behavior.answers.find(answer => answer.id === 'fixed').next, 'FINAL-NOTE-END-TRANSFER');
-  assert.equal(behavior.answers.find(answer => answer.id === 'variable').next, 'VESTEL-BASIC-LOW-REDUCE-LOAD');
+  assert.deepEqual(behavior.answers.map(answer => answer.id), ['fixed', 'variable', 'unknown']);
+  for (const answer of behavior.answers) {
+    assert.equal(answer.next, 'VESTEL-BASIC-LOW-REDUCE-LOAD');
+    assert.doesNotMatch(answer.check, /transmission Service Technique/i);
+    assert.ok(answer.check);
+  }
 });
 
-test('si la puissance est variable, la baisse temporaire de consommation confirme ou non la gestion dynamique', async () => {
+test('la baisse temporaire de consommation mène à une information, une attente ou une transmission selon le résultat', async () => {
   const data = await loadLocalData();
   const reduce = data.nodes.find(node => node.id === 'VESTEL-BASIC-LOW-REDUCE-LOAD');
   const result = data.nodes.find(node => node.id === 'VESTEL-BASIC-LOW-RESULT');
@@ -77,9 +81,10 @@ test('si la puissance est variable, la baisse temporaire de consommation confirm
   assert.ok(reduce);
   assert.match(reduce.body, /réduire temporairement les gros consommateurs/i);
   assert.equal(reduce.answers.find(answer => answer.id === 'continue').next, 'VESTEL-BASIC-LOW-RESULT');
+  assert.equal(reduce.answers.find(answer => answer.id === 'not-tested').next, 'FINAL-NOTE-END-WAITING');
 
   assert.ok(result);
-  assert.equal(result.answers.find(answer => answer.id === 'power-rises').next, 'FINAL-NOTE-END-RESOLVED');
+  assert.equal(result.answers.find(answer => answer.id === 'power-rises').next, 'FINAL-NOTE-END-INFO');
   assert.match(result.answers.find(answer => answer.id === 'power-rises').check, /gestion dynamique/i);
   assert.equal(result.answers.find(answer => answer.id === 'still-low').next, 'FINAL-NOTE-END-TRANSFER');
 });
@@ -102,7 +107,7 @@ test('la qualification BASIC conserve une trace factuelle des contrôles inconnu
     { start: 'VESTEL-BASIC-LOW-CABLE', answers: ['yes', 'unknown'], end: 'END-WAITING', status: 'waiting', summary: /vérifier.*véhicule/i },
     { start: 'VESTEL-BASIC-LOW-CABLE', answers: ['yes', 'limited', 'not-tested'], end: 'END-WAITING', status: 'waiting', summary: /essai.*non réalisé/i },
     { start: 'VESTEL-BASIC-LOW-CABLE', answers: ['yes', 'limited', 'resolved'], end: 'END-RESOLVED', status: 'resolved', summary: /charge redevenue normale/i },
-    { start: 'VESTEL-BASIC-LOW-CABLE', answers: ['yes', 'limited', 'still-low', 'fixed'], end: 'END-TRANSFER', status: 'technical_transfer', summary: /charge toujours faible/i }
+    { start: 'VESTEL-BASIC-LOW-CABLE', answers: ['yes', 'limited', 'still-low', 'fixed', 'continue', 'still-low'], end: 'END-TRANSFER', status: 'technical_transfer', summary: /charge toujours faible/i }
   ];
   for (const scenario of scenarios) {
     let session = createSession(scenario.start);
@@ -121,5 +126,36 @@ test('la qualification BASIC conserve une trace factuelle des contrôles inconnu
     const summary = buildSalesforceSummary(session, conclusion);
     assert.match(summary, scenario.summary);
     if (scenario.status !== 'technical_transfer') assert.doesNotMatch(summary, /transmission Service Technique/i);
+  }
+});
+
+test('aucun comportement ne transmet sans essai, et le résultat est tracé dans Salesforce', async () => {
+  const data = await loadLocalData();
+  const byId = new Map(data.nodes.map(node => [node.id, node]));
+  for (const behavior of ['fixed', 'variable', 'unknown']) {
+    const outcomes = [
+      { answers: ['not-tested'], end: 'END-WAITING', status: 'waiting', summary: /essai.*non réalisé|résultat.*non disponible/i },
+      { answers: ['continue', 'power-rises'], end: 'END-INFO', status: 'information', summary: /charge.*améliorée.*gestion dynamique/i },
+      { answers: ['continue', 'still-low'], end: 'END-TRANSFER', status: 'technical_transfer', summary: /charge.*faible.*réduction.*consommation/i }
+    ];
+    for (const outcome of outcomes) {
+      let session = createSession('VESTEL-BASIC-LOW-BEHAVIOR');
+      const behaviorAnswer = byId.get(session.currentNodeId).answers.find(answer => answer.id === behavior);
+      for (const id of [behavior, ...outcome.answers]) {
+        const node = byId.get(session.currentNodeId);
+        const answer = node.answers.find(answer => answer.id === id);
+        assert.ok(answer, node.id + ': ' + id);
+        session = recordAnswer(session, node, answer);
+      }
+      const note = byId.get(session.currentNodeId);
+      assert.equal(note.id, 'FINAL-NOTE-' + outcome.end);
+      session = recordAnswer(session, note, note.answers[0]);
+      const conclusion = data.conclusions.find(item => item.id === byId.get(session.currentNodeId).conclusionId);
+      assert.equal(conclusion.status, outcome.status);
+      const summary = buildSalesforceSummary(session, conclusion);
+      assert.ok(summary.includes(behaviorAnswer.check));
+      assert.match(summary, outcome.summary);
+      if (outcome.status !== 'technical_transfer') assert.doesNotMatch(summary, /transmission Service Technique/i);
+    }
   }
 });

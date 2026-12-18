@@ -123,21 +123,27 @@
     {
       "id": "VESTEL-BASIC-LOW-BEHAVIOR",
       "type": "question",
-      "title": "La puissance de charge est-elle fixe ou variable ?",
+      "title": "La charge est-elle faible de manière fixe ou variable ?",
       "source": "Validation métier",
       "validation": "valide",
       "answers": [
         {
           "id": "fixed",
           "label": "Fixe — la charge reste faible",
-          "next": "END-TRANSFER",
-          "check": "Vestel BASIC charge faible — puissance fixe après contrôle câble et véhicule, transmission Service Technique"
+          "next": "VESTEL-BASIC-LOW-REDUCE-LOAD",
+          "check": "Vestel BASIC charge faible — vitesse de charge faible de manière constante"
         },
         {
           "id": "variable",
           "label": "Variable — la vitesse de charge varie",
           "next": "VESTEL-BASIC-LOW-REDUCE-LOAD",
-          "check": "Vestel BASIC charge faible — puissance variable"
+          "check": "Vestel BASIC charge faible — vitesse de charge variable"
+        },
+        {
+          "id": "unknown",
+          "label": "Le client ne sait pas",
+          "next": "VESTEL-BASIC-LOW-REDUCE-LOAD",
+          "check": "Vestel BASIC charge faible — caractère fixe ou variable non connu"
         }
       ],
       "body": "Demandez au client si la vitesse de charge reste faible de façon constante ou si elle varie pendant la charge."
@@ -146,38 +152,45 @@
       "id": "VESTEL-BASIC-LOW-REDUCE-LOAD",
       "type": "action",
       "title": "Réduire temporairement la consommation du logement",
-      "body": "Demandez au client de réduire temporairement les gros consommateurs du logement, puis d’observer à nouveau la puissance de charge.",
+      "body": "Demandez au client de réduire temporairement les gros consommateurs du logement à l’aide de leurs commandes habituelles, sans toucher à l’installation électrique, puis de refaire un essai de charge.",
       "source": "Validation métier",
       "validation": "valide",
       "answers": [
         {
           "id": "continue",
-          "label": "Le test a été réalisé",
+          "label": "Le test a été réalisé et le résultat est connu",
           "next": "VESTEL-BASIC-LOW-RESULT",
           "check": "Vestel BASIC charge faible — test réalisé avec consommation du logement réduite"
+        },
+        {
+          "id": "not-tested",
+          "label": "Essai non réalisé / résultat non disponible",
+          "next": "END-WAITING",
+          "check": "Vestel BASIC charge faible — essai avec consommation réduite non réalisé ou résultat non disponible, retour du client attendu"
         }
       ]
     },
     {
       "id": "VESTEL-BASIC-LOW-RESULT",
       "type": "question",
-      "title": "La puissance de charge remonte-t-elle ?",
+      "title": "La charge s’améliore-t-elle ?",
       "source": "Validation métier",
       "validation": "valide",
       "answers": [
         {
           "id": "power-rises",
-          "label": "Oui, la puissance remonte",
-          "next": "END-RESOLVED",
-          "check": "Vestel BASIC charge faible — variation expliquée par la gestion dynamique de puissance"
+          "label": "Oui, la charge s’améliore",
+          "next": "END-INFO",
+          "check": "Vestel BASIC charge faible — charge améliorée après réduction de la consommation du logement, résultat compatible avec la gestion dynamique de puissance, fonctionnement expliqué au client"
         },
         {
           "id": "still-low",
-          "label": "Non, la puissance reste faible",
+          "label": "Non, la charge reste faible",
           "next": "END-TRANSFER",
-          "check": "Vestel BASIC charge faible — puissance toujours faible après réduction de la consommation, transmission Service Technique"
+          "check": "Vestel BASIC charge faible — charge toujours faible après réduction de la consommation, transmission Service Technique"
         }
-      ]
+      ],
+      "body": "Si la charge s’améliore, expliquez au client le fonctionnement de la gestion dynamique de puissance : la consommation du logement peut réduire la puissance disponible pour la borne."
     }
   ]
 }
