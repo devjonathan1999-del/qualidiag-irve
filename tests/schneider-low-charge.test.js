@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { applySchneiderChargePolicy } from '../app/data.js';
+import { applySchneiderChargePolicy, loadData, validateData } from '../app/data.js';
 
 async function loadJson(path) {
   return JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
@@ -21,7 +21,6 @@ async function vestelBasicLowChargeNodes() {
 test('les écrans communs Schneider Charge faible reprennent exactement les textes affichés du Vestel', async () => {
   const schneider = await effectiveSchneiderNodes();
   const vestel = await vestelBasicLowChargeNodes();
-  // Le Peak Controller reste volontairement un écran spécifique Schneider entre véhicule et fixe/variable.
   const mappings = [
     ['F-087', 'VESTEL-BASIC-LOW-CABLE'],
     ['SC-LOW-VEHICLE', 'VESTEL-BASIC-LOW-VEHICLE'],
@@ -66,33 +65,40 @@ test('après un câble 32 A, QualiDiag vérifie une limitation de puissance côt
   const node = effective.find(item => item.id === 'SC-LOW-VEHICLE');
 
   assert.equal(node.answers.find(answer => answer.id === 'vehicle-limited').next, 'END-RESOLVED');
-  assert.equal(node.answers.find(answer => answer.id === 'vehicle-not-limited').next, 'SC-LOW-PEAK');
+  assert.equal(node.answers.find(answer => answer.id === 'vehicle-not-limited').next, 'SC-LOW-BEHAVIOR');
   assert.equal(node.validation, 'valide');
 });
 
-test('QualiDiag conserve le cas Schneider 12 kVA avec Peak Controller réglé à 50 A', async () => {
+test('le cas Peak Controller 50 A et sa manipulation sont absents des diagnostics Schneider', async () => {
+  const raw = await loadJson('../data/diagnostics/schneider-charge.json');
+  const policy = await loadJson('../data/schneider-charge-policy.json');
   const effective = await effectiveSchneiderNodes();
-  const node = effective.find(item => item.id === 'SC-LOW-PEAK');
-
-  assert.match(node.body, /12 kVA/i);
-  assert.match(node.body, /Peak Controller/i);
-  assert.match(node.body, /50 A/i);
-  assert.equal(node.answers.find(answer => answer.id === 'peak-12kva-50a').next, 'SC-LOW-PEAK-MANEUVER');
-  assert.equal(node.answers.find(answer => answer.id === 'not-peak-case').next, 'SC-LOW-BEHAVIOR');
+  for (const data of [raw, policy, effective]) {
+    const content = JSON.stringify(data);
+    assert.doesNotMatch(content, /peak.?controller|SC-LOW-PEAK|F-088/i);
+  }
 });
 
-test('la procédure Peak Controller demande SET puis une rotation complète avant de poursuivre si la charge reste faible', async () => {
-  const effective = await effectiveSchneiderNodes();
-  const node = effective.find(item => item.id === 'SC-LOW-PEAK-MANEUVER');
-
-  assert.match(node.body, /SET/i);
-  assert.match(node.body, /rotation complète/i);
-  assert.match(node.body, /revenir à 50 A/i);
-  assert.equal(node.answers.find(answer => answer.id === 'charge-normal').next, 'END-RESOLVED');
-  assert.equal(node.answers.find(answer => answer.id === 'still-low').next, 'SC-LOW-BEHAVIOR');
+test('Schneider Charge et Charge Pro utilisent le même parcours sans cas Peak Controller', async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async input => {
+    const content = await readFile(input, 'utf8');
+    return { ok: true, status: 200, json: async () => JSON.parse(content) };
+  };
+  try {
+    const data = await loadData(new URL('../data/', import.meta.url));
+    assert.deepEqual(validateData(data), []);
+    for (const id of ['F-082', 'F-098']) {
+      const menu = data.nodes.find(item => item.id === id);
+      assert.equal(menu.answers.find(answer => answer.id === 'charge-faible').next, 'F-087');
+    }
+    const vehicle = data.nodes.find(item => item.id === 'SC-LOW-VEHICLE');
+    assert.equal(vehicle.answers.find(answer => answer.id === 'vehicle-not-limited').next, 'SC-LOW-BEHAVIOR');
+    assert.doesNotMatch(JSON.stringify(data.nodes), /peak.?controller|SC-LOW-PEAK|F-088/i);
+  } finally { globalThis.fetch = originalFetch; }
 });
 
-test('après câble véhicule et Peak Controller, QualiDiag distingue une puissance fixe ou variable', async () => {
+test('après câble et véhicule, QualiDiag distingue une puissance fixe ou variable', async () => {
   const effective = await effectiveSchneiderNodes();
   const node = effective.find(item => item.id === 'SC-LOW-BEHAVIOR');
 

@@ -311,52 +311,8 @@
         {
           "id": "vehicle-not-limited",
           "label": "Non, aucune limitation",
-          "next": "SC-LOW-PEAK",
+          "next": "SC-LOW-BEHAVIOR",
           "check": "Charge faible — aucune limitation côté véhicule"
-        }
-      ]
-    },
-    {
-      "id": "SC-LOW-PEAK",
-      "type": "question",
-      "title": "Cas 12 kVA + Peak Controller",
-      "body": "Le client est-il en 12 kVA avec un Peak Controller réglé à 50 A ?",
-      "source": "Validation métier",
-      "validation": "valide",
-      "answers": [
-        {
-          "id": "peak-12kva-50a",
-          "label": "Oui, 12 kVA avec Peak Controller à 50 A",
-          "next": "SC-LOW-PEAK-MANEUVER",
-          "check": "Charge faible — cas 12 kVA avec Peak Controller 50 A"
-        },
-        {
-          "id": "not-peak-case",
-          "label": "Non",
-          "next": "SC-LOW-BEHAVIOR",
-          "check": "Charge faible — hors cas 12 kVA avec Peak Controller 50 A"
-        }
-      ]
-    },
-    {
-      "id": "SC-LOW-PEAK-MANEUVER",
-      "type": "question",
-      "title": "Réinitialiser le réglage du Peak Controller",
-      "body": "Demandez au client d’appuyer sur le bouton SET, puis d’effectuer une rotation complète du réglage pour revenir à 50 A. Refaire ensuite un essai de charge.",
-      "source": "Forms actuel + validation métier",
-      "validation": "valide",
-      "answers": [
-        {
-          "id": "charge-normal",
-          "label": "La charge est redevenue normale",
-          "next": "END-RESOLVED",
-          "check": "Charge faible — défaut résolu après rotation complète du Peak Controller et retour à 50 A"
-        },
-        {
-          "id": "still-low",
-          "label": "La charge reste faible",
-          "next": "SC-LOW-BEHAVIOR",
-          "check": "Charge faible — persiste après manipulation du Peak Controller"
         }
       ]
     },
@@ -371,7 +327,7 @@
           "id": "fixed",
           "label": "Fixe (ex. : ne dépasse pas 4,5 kW)",
           "next": "END-TRANSFER",
-          "check": "Schneider Charge faible — puissance fixe après contrôle câble, véhicule et Peak Controller, transmission Service Technique"
+          "check": "Schneider Charge faible — puissance fixe après contrôle câble et véhicule, transmission Service Technique"
         },
         {
           "id": "variable",
