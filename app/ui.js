@@ -125,22 +125,43 @@ export function render(root, viewModel, handlers = {}) {
 }
 
 export function renderDraftPrompt(root, draft, handlers = {}) {
-  const context = draft?.context ?? {};
+  const context = draft.session?.context ?? {};
   const details = [context.brand, context.model, context.symptom].filter(Boolean).join(' · ') || 'Qualification en cours';
-  root.innerHTML = shell(`
-    <article class="card">
-      <div class="card-heading">
-        <div class="kind-badge">Brouillon local</div>
-        <h2>Une qualification était en cours</h2>
-      </div>
-      ${bodyMarkup(details)}
-      <div class="actions">
-        <button class="primary" type="button" data-resume>Reprendre la qualification</button>
-        <button class="secondary" type="button" data-discard>Nouvelle qualification</button>
-      </div>
-    </article>
-  `);
-  root.querySelector('[data-resume]')?.addEventListener('click', () => handlers.onResumeDraft?.());
+
+  if (!draft.compatible) {
+    root.innerHTML = shell(`
+      <article class="card">
+        <div class="card-heading">
+          <div class="kind-badge">Brouillon local</div>
+          <h2>Brouillon d’une version précédente</h2>
+        </div>
+        ${bodyMarkup(details)}
+        ${alertMarkup('Le parcours a évolué ou le brouillon n’est plus compatible. Pour éviter une orientation erronée, lancez une nouvelle qualification. Vous pouvez d’abord copier les informations déjà enregistrées, sans les considérer comme une conclusion validée.')}
+        <textarea class="summary" readonly aria-label="Informations du brouillon">${escapeHtml(draft.summary ?? '')}</textarea>
+        <p class="copy-status" data-copy-status aria-live="polite"></p>
+        <div class="actions">
+          <button class="primary" type="button" data-copy-draft>Copier les éléments du brouillon</button>
+          <button class="secondary" type="button" data-discard>Nouvelle qualification</button>
+        </div>
+      </article>
+    `);
+    root.querySelector('[data-copy-draft]')?.addEventListener('click', () => handlers.onCopySummary?.(draft.summary ?? '', root.querySelector('[data-copy-status]')));
+  } else {
+    root.innerHTML = shell(`
+      <article class="card">
+        <div class="card-heading">
+          <div class="kind-badge">Brouillon local</div>
+          <h2>Une qualification était en cours</h2>
+        </div>
+        ${bodyMarkup(details)}
+        <div class="actions">
+          <button class="primary" type="button" data-resume>Reprendre la qualification</button>
+          <button class="secondary" type="button" data-discard>Nouvelle qualification</button>
+        </div>
+      </article>
+    `);
+    root.querySelector('[data-resume]')?.addEventListener('click', () => handlers.onResumeDraft?.());
+  }
   root.querySelector('[data-discard]')?.addEventListener('click', () => handlers.onDiscardDraft?.());
 }
 
