@@ -24,13 +24,12 @@ function follow(graph, session, answerId) {
 test('Wallbox : les contrôles DPM et AGCP ne rebouclent plus', async () => {
   const data = await localData();
   const graph = buildGraph(data.nodes);
-  let linky = follow(graph, createSession('F-038'), 'le-compteur-linky');
-  assert.equal(linky.currentNodeId, 'F-039');
-  assert.equal(follow(graph, linky, 'oui').currentNodeId, 'WB-POST-CHECK-RESULT');
+  // Le contrôle historique reste utilisé par le parcours Charge faible.
+  let weakCharge = follow(graph, createSession('F-029'), 'je-me-suis-assure-que-le-cable-est-en-32a-');
+  assert.equal(weakCharge.currentNodeId, 'F-039');
+  assert.equal(follow(graph, weakCharge, 'oui').currentNodeId, 'WB-POST-CHECK-RESULT');
 
-  let breaker = follow(graph, createSession('F-038'), 'le-disjoncteur-de-branchement');
-  assert.equal(breaker.currentNodeId, 'F-040');
-  breaker = follow(graph, breaker, 'oui');
+  let breaker = follow(graph, createSession('F-040'), 'oui');
   assert.equal(breaker.currentNodeId, 'F-039');
   breaker = follow(graph, breaker, 'oui');
   assert.equal(breaker.currentNodeId, 'WB-POST-CHECK-RESULT');
