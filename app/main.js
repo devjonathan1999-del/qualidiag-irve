@@ -1,15 +1,16 @@
-import { loadData, validateData } from './data.js?v=20260916-9';
-import { buildGraph, getNode, resolveAnswer, GraphError } from './engine.js?v=20260916-9';
-import { createSession, recordAnswer, goBack, restartSession } from './session.js?v=20260916-9';
-import { saveDraft, loadDraft, clearDraft } from './storage.js?v=20260916-9';
-import { buildSalesforceSummary } from './summary.js?v=20260916-9';
-import { toViewModel } from './presenter.js?v=20260916-9';
-import { render, renderDraftPrompt, renderFatalDataError, renderGraphError } from './ui.js?v=20260916-9';
+import { loadData, validateData } from './data.js?v=20261218-1';
+import { buildGraph, getNode, resolveAnswer, GraphError } from './engine.js?v=20261218-1';
+import { createSession, recordAnswer, goBack, restartSession } from './session.js?v=20261218-1';
+import { saveDraft, loadDraft, clearDraft, graphRevision } from './storage.js?v=20261218-1';
+import { buildSalesforceSummary } from './summary.js?v=20261218-1';
+import { toViewModel } from './presenter.js?v=20261218-1';
+import { render, renderDraftPrompt, renderFatalDataError, renderGraphError } from './ui.js?v=20261218-1';
 
 const root = document.querySelector('#app');
 let data;
 let graph;
 let session;
+let revision;
 
 function copyText(text, statusElement) {
   const failMessage = 'Copie automatique impossible — sélectionnez le texte.';
@@ -47,7 +48,7 @@ function renderCurrent() {
         try {
           const result = resolveAnswer(graph, session.currentNodeId, answerId);
           session = recordAnswer(session, result.node, result.answer, fieldSet);
-          saveDraft(localStorage, session);
+          saveDraft(localStorage, session, revision);
           renderCurrent();
         } catch (error) {
           if (error instanceof GraphError) showGraphError(error);
@@ -56,7 +57,7 @@ function renderCurrent() {
       },
       onBack() {
         session = goBack(session);
-        saveDraft(localStorage, session);
+        saveDraft(localStorage, session, revision);
         renderCurrent();
       },
       onRestart: restart,
@@ -69,18 +70,20 @@ function renderCurrent() {
 }
 
 function offerDraftOrStart() {
-  const draft = loadDraft(localStorage);
-  if (draft?.currentNodeId) {
-    renderDraftPrompt(root, draft, {
+  const draft = loadDraft(localStorage, revision, graph);
+  if (draft) {
+    renderDraftPrompt(root, { ...draft, summary: buildSalesforceSummary(draft.session) }, {
       onResumeDraft() {
-        session = draft;
+        if (!draft.compatible) return;
+        session = draft.session;
         renderCurrent();
       },
       onDiscardDraft() {
         clearDraft(localStorage);
         session = createSession('START');
         renderCurrent();
-      }
+      },
+      onCopySummary: copyText
     });
     return;
   }
@@ -97,6 +100,7 @@ async function bootstrap() {
       return;
     }
     graph = buildGraph(data.nodes);
+    revision = graphRevision(data);
     offerDraftOrStart();
   } catch (error) {
     renderFatalDataError(root, [error?.message ?? String(error)]);

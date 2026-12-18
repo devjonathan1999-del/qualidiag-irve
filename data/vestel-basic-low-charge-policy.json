@@ -22,8 +22,8 @@
         {
           "id": "no",
           "label": "Non",
-          "next": "END-RESOLVED",
-          "check": "Vestel BASIC charge faible — câble T2 non 32 A identifié comme cause de limitation",
+          "next": "VESTEL-BASIC-LOW-CABLE-INFO",
+          "check": "Vestel BASIC charge faible — câble T2 non prévu pour 32 A, limitation possible",
           "set": {
             "attachments.t2CablePhoto": "Photo du câble T2 / marquage 32 A demandée pour confirmation."
           }
@@ -36,88 +36,161 @@
           "set": {
             "attachments.t2CablePhoto": "Photo du câble T2 / marquage 32 A demandée pour confirmation."
           }
+        },
+        {
+          "id": "unknown",
+          "label": "Ne sait pas",
+          "next": "END-WAITING",
+          "check": "Vestel BASIC charge faible — calibre du câble T2 inconnu, photo demandée pour confirmation",
+          "set": {
+            "attachments.t2CablePhoto": "Photo du câble T2 / marquage 32 A demandée pour confirmation."
+          }
+        }
+      ]
+    },
+    {
+      "id": "VESTEL-BASIC-LOW-CABLE-INFO",
+      "type": "action",
+      "title": "Informer le client sur le câble T2",
+      "body": "Expliquez au client qu’un câble T2 non prévu pour 32 A peut limiter la charge. L’information est fournie sans ouverture de Case au Service Technique.",
+      "source": "Validation métier",
+      "validation": "valide",
+      "answers": [
+        {
+          "id": "informed",
+          "label": "Information transmise au client",
+          "next": "END-INFO",
+          "check": "Vestel BASIC charge faible — client informé que le câble T2 peut limiter la charge"
         }
       ]
     },
     {
       "id": "VESTEL-BASIC-LOW-VEHICLE",
       "type": "question",
-      "title": "Une limitation côté véhicule bride-t-elle la puissance ?",
+      "title": "Une limitation de charge est-elle paramétrée dans le véhicule ?",
       "body": "Demandez au client de vérifier si une limitation de puissance est paramétrée côté véhicule.",
       "source": "Validation métier",
       "validation": "valide",
       "answers": [
         {
           "id": "limited",
-          "label": "Il y avait une limitation",
-          "next": "END-RESOLVED",
-          "check": "Vestel BASIC charge faible — limitation de puissance identifiée côté véhicule"
+          "label": "Oui, une limitation est présente",
+          "next": "VESTEL-BASIC-LOW-VEHICLE-RETRY",
+          "check": "Vestel BASIC charge faible — limitation de charge identifiée dans les réglages du véhicule"
         },
         {
           "id": "not-limited",
           "label": "Non, aucune limitation",
           "next": "VESTEL-BASIC-LOW-BEHAVIOR",
           "check": "Vestel BASIC charge faible — aucune limitation côté véhicule"
+        },
+        {
+          "id": "unknown",
+          "label": "Ne sait pas",
+          "next": "END-WAITING",
+          "check": "Vestel BASIC charge faible — client invité à vérifier les paramètres de charge du véhicule, retour attendu"
+        }
+      ]
+    },
+    {
+      "id": "VESTEL-BASIC-LOW-VEHICLE-RETRY",
+      "type": "question",
+      "title": "Après correction, la charge est-elle redevenue normale ?",
+      "body": "Invitez le client à corriger la limitation dans les réglages utilisateur du véhicule selon sa notice, puis à refaire un essai de charge.",
+      "source": "Validation métier",
+      "validation": "valide",
+      "answers": [
+        {
+          "id": "resolved",
+          "label": "Oui, charge redevenue normale",
+          "next": "END-RESOLVED",
+          "check": "Vestel BASIC charge faible — charge redevenue normale après correction de la limitation du véhicule"
+        },
+        {
+          "id": "still-low",
+          "label": "Non, la charge est toujours faible",
+          "next": "VESTEL-BASIC-LOW-BEHAVIOR",
+          "check": "Vestel BASIC charge faible — charge toujours faible après correction de la limitation et nouvel essai"
+        },
+        {
+          "id": "not-tested",
+          "label": "Essai non réalisé",
+          "next": "END-WAITING",
+          "check": "Vestel BASIC charge faible — nouvel essai de charge non réalisé, retour client attendu"
         }
       ]
     },
     {
       "id": "VESTEL-BASIC-LOW-BEHAVIOR",
       "type": "question",
-      "title": "La puissance de charge est-elle fixe ou variable ?",
+      "title": "La charge est-elle faible de manière fixe ou variable ?",
       "source": "Validation métier",
       "validation": "valide",
       "answers": [
         {
           "id": "fixed",
-          "label": "Fixe (ex. : ne dépasse pas 4,5 kW)",
-          "next": "END-TRANSFER",
-          "check": "Vestel BASIC charge faible — puissance fixe après contrôle câble et véhicule, transmission Service Technique"
+          "label": "Fixe — la charge reste faible",
+          "next": "VESTEL-BASIC-LOW-REDUCE-LOAD",
+          "check": "Vestel BASIC charge faible — vitesse de charge faible de manière constante"
         },
         {
           "id": "variable",
-          "label": "Variable (ex. : passe de 7,4 kW à 5 kW)",
+          "label": "Variable — la vitesse de charge varie",
           "next": "VESTEL-BASIC-LOW-REDUCE-LOAD",
-          "check": "Vestel BASIC charge faible — puissance variable"
+          "check": "Vestel BASIC charge faible — vitesse de charge variable"
+        },
+        {
+          "id": "unknown",
+          "label": "Le client ne sait pas",
+          "next": "VESTEL-BASIC-LOW-REDUCE-LOAD",
+          "check": "Vestel BASIC charge faible — caractère fixe ou variable non connu"
         }
-      ]
+      ],
+      "body": "Demandez au client si la vitesse de charge reste faible de façon constante ou si elle varie pendant la charge."
     },
     {
       "id": "VESTEL-BASIC-LOW-REDUCE-LOAD",
       "type": "action",
       "title": "Réduire temporairement la consommation du logement",
-      "body": "Demandez au client de réduire temporairement les gros consommateurs du logement, puis d’observer à nouveau la puissance de charge.",
+      "body": "Demandez au client de réduire temporairement les gros consommateurs du logement à l’aide de leurs commandes habituelles, sans toucher à l’installation électrique, puis de refaire un essai de charge.",
       "source": "Validation métier",
       "validation": "valide",
       "answers": [
         {
           "id": "continue",
-          "label": "Le test a été réalisé",
+          "label": "Le test a été réalisé et le résultat est connu",
           "next": "VESTEL-BASIC-LOW-RESULT",
           "check": "Vestel BASIC charge faible — test réalisé avec consommation du logement réduite"
+        },
+        {
+          "id": "not-tested",
+          "label": "Essai non réalisé / résultat non disponible",
+          "next": "END-WAITING",
+          "check": "Vestel BASIC charge faible — essai avec consommation réduite non réalisé ou résultat non disponible, retour du client attendu"
         }
       ]
     },
     {
       "id": "VESTEL-BASIC-LOW-RESULT",
       "type": "question",
-      "title": "La puissance de charge remonte-t-elle ?",
+      "title": "La charge s’améliore-t-elle ?",
       "source": "Validation métier",
       "validation": "valide",
       "answers": [
         {
           "id": "power-rises",
-          "label": "Oui, la puissance remonte",
-          "next": "END-RESOLVED",
-          "check": "Vestel BASIC charge faible — variation expliquée par la gestion dynamique de puissance"
+          "label": "Oui, la charge s’améliore",
+          "next": "END-INFO",
+          "check": "Vestel BASIC charge faible — charge améliorée après réduction de la consommation du logement, résultat compatible avec la gestion dynamique de puissance, fonctionnement expliqué au client"
         },
         {
           "id": "still-low",
-          "label": "Non, la puissance reste faible",
+          "label": "Non, la charge reste faible",
           "next": "END-TRANSFER",
-          "check": "Vestel BASIC charge faible — puissance toujours faible après réduction de la consommation, transmission Service Technique"
+          "check": "Vestel BASIC charge faible — charge toujours faible après réduction de la consommation, transmission Service Technique"
         }
-      ]
+      ],
+      "body": "Si la charge s’améliore, expliquez au client le fonctionnement de la gestion dynamique de puissance : la consommation du logement peut réduire la puissance disponible pour la borne."
     }
   ]
 }

@@ -235,7 +235,37 @@ export async function loadData(baseUrl = '../data/') {
   return data;
 }
 
-export function validateData(data) {
+export function findGraphCycles(nodes = []) {
+  const byId = new Map(nodes.filter(node => node?.id).map(node => [node.id, node]));
+  const state = new Map();
+  const stack = [];
+  const cycles = [];
+
+  function visit(id) {
+    if (state.get(id) === 'visiting') {
+      const start = stack.indexOf(id);
+      cycles.push([...stack.slice(start), id]);
+      return;
+    }
+    if (state.get(id) === 'visited') return;
+
+    state.set(id, 'visiting');
+    stack.push(id);
+    const node = byId.get(id);
+    if (node.type !== 'conclusion') {
+      for (const answer of node.answers ?? []) {
+        if (!answer.disabled && byId.has(answer.next)) visit(answer.next);
+      }
+    }
+    stack.pop();
+    state.set(id, 'visited');
+  }
+
+  for (const id of byId.keys()) visit(id);
+  return cycles;
+}
+
+export function validateData(data, { checkCycles = true } = {}) {
   const errors = [];
   const brands = Array.isArray(data?.brands) ? data.brands : [];
   const models = Array.isArray(data?.models) ? data.models : [];
@@ -268,6 +298,14 @@ export function validateData(data) {
 
   for (const model of models) {
     if (!brandIds.has(model.brandId)) errors.push(`Marque inconnue ${model.brandId} pour le modèle ${model.id}`);
+  }
+
+  // The operational graph is checked after all policies are applied.
+  // Archived Forms snapshots may be checked structurally with checkCycles: false.
+  if (checkCycles) {
+    for (const cycle of findGraphCycles(nodes)) {
+      errors.push(`Cycle de diagnostic détecté : ${cycle.join(' → ')}`);
+    }
   }
 
   return errors;
