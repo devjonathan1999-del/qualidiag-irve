@@ -70,7 +70,7 @@ test('contract type is selected, recorded in the Salesforce summary, and routed 
     assert.equal(answer.next, targets[answer.id]);
     const session = recordAnswer(createSession(contract.id), contract, answer);
     assert.equal(session.context['installation.contractType'], answer.label);
-    assert.ok(buildSalesforceSummary(session).includes('type de contrat : ' + answer.label));
+    assert.ok(buildSalesforceSummary(session).includes('Type de contrat : ' + answer.label));
   }
   assert.deepEqual(validateData(data), []);
 });

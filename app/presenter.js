@@ -1,4 +1,4 @@
-import { buildSalesforceSummary } from './summary.js';
+import { buildSalesforceSummary } from './summary.js?v=20261218-2';
 
 const INPUTS_BY_NODE = {
   'A-AC-NONCONFORME': {
