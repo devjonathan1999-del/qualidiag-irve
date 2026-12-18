@@ -261,12 +261,6 @@
           "label": "La borne ne réagit pas au badge",
           "next": "END-TRANSFER",
           "check": "Vestel BASIC bleu clignotant 4 s — aucune réaction au badge RFID utilisateur, transmission Service Technique"
-        },
-        {
-          "id": "test-unavailable",
-          "label": "Essai impossible pour le moment (badge indisponible)",
-          "next": "END-WAITING",
-          "check": "Vestel BASIC bleu clignotant 4 s — essai non réalisé, badge RFID utilisateur indisponible"
         }
       ]
     },
