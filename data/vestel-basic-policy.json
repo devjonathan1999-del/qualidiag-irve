@@ -21,6 +21,15 @@
           }
         },
         {
+          "id": "led-clignote-bleu",
+          "label": "LED bleue clignotante (4 s)",
+          "next": "VESTEL-BASIC-BLUE-BADGE-TEST",
+          "check": "Quel est le problème rencontré avec votre borne BASIC ? — LED bleue clignotante (4 s)",
+          "set": {
+            "symptom": "LED bleue clignotante (4 s)"
+          }
+        },
+        {
           "id": "led-clignote-rouge-et-bleu",
           "label": "LED clignote rouge et bleu",
           "next": "VESTEL-BASIC-RB-BADGE-TEST",
@@ -228,6 +237,40 @@
       ]
     },
     {
+      "id": "VESTEL-BASIC-BLUE-BADGE-TEST",
+      "type": "question",
+      "title": "Tester l’autorisation RFID",
+      "body": "Le voyant bleu clignotant toutes les 4 secondes, véhicule connecté, indique que la borne attend une autorisation RFID si un badge est enregistré. Il ne s’agit pas nécessairement d’un défaut de la borne.\n\nDemandez au client de présenter le badge RFID utilisateur enregistré sur le lecteur (ne pas utiliser la carte Master pour démarrer la charge), puis de vérifier si la charge démarre.\n\nQuel est le résultat de l’essai ?",
+      "source": "Notice Vestel fournie — parcours proposé",
+      "validation": "a_valider",
+      "answers": [
+        {
+          "id": "charging",
+          "label": "La charge démarre",
+          "next": "END-RESOLVED",
+          "check": "Vestel BASIC bleu clignotant 4 s — charge démarrée après présentation du badge RFID utilisateur"
+        },
+        {
+          "id": "reacts",
+          "label": "La borne réagit au badge, mais la charge ne démarre pas",
+          "next": "END-TRANSFER",
+          "check": "Vestel BASIC bleu clignotant 4 s — badge réactif mais charge non démarrée, transmission Service Technique"
+        },
+        {
+          "id": "no-reaction",
+          "label": "La borne ne réagit pas au badge",
+          "next": "END-TRANSFER",
+          "check": "Vestel BASIC bleu clignotant 4 s — aucune réaction au badge RFID utilisateur, transmission Service Technique"
+        },
+        {
+          "id": "test-unavailable",
+          "label": "Essai impossible pour le moment (badge indisponible)",
+          "next": "END-WAITING",
+          "check": "Vestel BASIC bleu clignotant 4 s — essai non réalisé, badge RFID utilisateur indisponible"
+        }
+      ]
+    },
+    {
       "id": "VESTEL-BASIC-RB-BADGE-TEST",
       "type": "question",
       "title": "Tester une charge immédiate avec le badge RFID utilisateur",
@@ -364,7 +407,10 @@
       "source": "Validation métier",
       "validation": "valide",
       "bodyByContext": {
-        "keys": ["installation.phase", "installation.power"],
+        "keys": [
+          "installation.phase",
+          "installation.power"
+        ],
         "separator": "|",
         "values": {
           "Monophasée|6 kVA": "Abonnement 6 kVA monophasé : calibre attendu 30 A.",
