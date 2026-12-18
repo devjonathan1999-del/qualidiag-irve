@@ -13,20 +13,20 @@ async function effectiveSchneiderNodes() {
   return applySchneiderChargePolicy(nodes, policy);
 }
 
-async function vestelBasicLowChargeNodes() {
-  const policy = await loadJson('../data/vestel-basic-low-charge-policy.json');
+async function vestelSmartchargeLowChargeNodes() {
+  const policy = await loadJson('../data/vestel-smartcharge-low-charge-policy.json');
   return policy.addNodes;
 }
 
-test('les écrans communs Schneider Charge faible reprennent exactement les textes affichés du Vestel', async () => {
+test('les écrans Schneider Charge faible restent alignés sur Vestel Smartcharge pendant la révision BASIC', async () => {
   const schneider = await effectiveSchneiderNodes();
-  const vestel = await vestelBasicLowChargeNodes();
+  const vestel = await vestelSmartchargeLowChargeNodes();
   const mappings = [
-    ['F-087', 'VESTEL-BASIC-LOW-CABLE'],
-    ['SC-LOW-VEHICLE', 'VESTEL-BASIC-LOW-VEHICLE'],
-    ['SC-LOW-BEHAVIOR', 'VESTEL-BASIC-LOW-BEHAVIOR'],
-    ['SC-LOW-REDUCE-LOAD', 'VESTEL-BASIC-LOW-REDUCE-LOAD'],
-    ['SC-LOW-RESULT', 'VESTEL-BASIC-LOW-RESULT']
+    ['F-087', 'VESTEL-SMARTCHARGE-LOW-CABLE'],
+    ['SC-LOW-VEHICLE', 'VESTEL-SMARTCHARGE-LOW-VEHICLE'],
+    ['SC-LOW-BEHAVIOR', 'VESTEL-SMARTCHARGE-LOW-BEHAVIOR'],
+    ['SC-LOW-REDUCE-LOAD', 'VESTEL-SMARTCHARGE-LOW-REDUCE-LOAD'],
+    ['SC-LOW-RESULT', 'VESTEL-SMARTCHARGE-LOW-RESULT']
   ];
 
   for (const [schneiderId, vestelId] of mappings) {
