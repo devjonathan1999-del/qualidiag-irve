@@ -35,6 +35,7 @@ test('Vestel BASIC distingue le bleu clignotant 4 s du rouge et bleu clignotant'
   assert.match(badge.body, /attend.*autorisation RFID/i);
   assert.match(badge.body, /badge RFID utilisateur enregistré/i);
   assert.match(badge.body, /carte Master/i);
+  assert.deepEqual(badge.answers.map(answer => answer.id), ['charging', 'reacts', 'no-reaction']);
   assert.deepEqual(validateData(data), []);
 });
 
@@ -44,8 +45,7 @@ test('Vestel BASIC bleu clignotant : chaque résultat aboutit au bon statut et a
   const routes = {
     charging: ['END-RESOLVED', 'charge démarrée'],
     reacts: ['END-TRANSFER', 'badge réactif'],
-    'no-reaction': ['END-TRANSFER', 'aucune réaction'],
-    'test-unavailable': ['END-WAITING', 'essai non réalisé']
+    'no-reaction': ['END-TRANSFER', 'aucune réaction']
   };
   for (const [answerId, [endId, check]] of Object.entries(routes)) {
     let session = createSession('F-013');
